@@ -343,9 +343,9 @@ class Application(Gtk.Application):
 
         clock_switch.bind_property("active", row, "sensitive", GObject.BindingFlags.DEFAULT | GObject.BindingFlags.SYNC_CREATE)
 
-        # (LightDM reads its configuration when it starts, as for the Users page)
+        # (Read by LightDM: when it reloads, or else when it starts, as for the Users page)
         if self.can_use_wayland_greeter():
-            description = Gtk.Label(label="* " + _("These settings require a computer reboot to take effect."))
+            description = Gtk.Label(label="* " + lightdm_config_note())
             page.pack_start(description, False, False, 0)
 
         self.window.add(self.main_box)
@@ -526,7 +526,7 @@ class Application(Gtk.Application):
                 self.lightdm_keyfile.remove_key(group, "greeter-setup-script")
             except GLib.Error:
                 pass
-        self.lightdm_keyfile.save_to_file(LIGHTDM_CONF_PATH)
+        save_lightdm_config(self.lightdm_keyfile)
         # The lightdm user's services (D-Bus, dconf) kept running between
         # logins: the login window shows up sooner after logging out
         try:
