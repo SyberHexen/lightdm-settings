@@ -224,7 +224,7 @@ class Application(Gtk.Application):
         row.set_tooltip_text(_("If this option is set the login screen will be shown for this many seconds before the automatic login occurs. Any user activity will cancel the countdown."))
         section.add_row(row)
 
-        description = Gtk.Label(label="* " + _("These settings require a computer reboot to take effect."))
+        description = Gtk.Label(label="* " + lightdm_config_note())
         page.pack_start(description, False, False, 0)
 
         # SETTINGS

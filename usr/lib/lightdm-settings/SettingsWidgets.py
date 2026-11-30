@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 
 import os
+import subprocess
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gio, Gdk, GLib, GdkPixbuf
@@ -9,6 +10,36 @@ CONF_PATH = "/etc/lightdm/slick-greeter.conf"
 GROUP_NAME = "Greeter"
 
 LIGHTDM_CONF_PATH = "/etc/lightdm/lightdm.conf"
+
+_lightdm_can_reload = None
+
+def lightdm_can_reload():
+    """ Whether LightDM reads its configuration again when reloaded (SIGHUP),
+        so that a change applies the next time the login window shows """
+    global _lightdm_can_reload
+    if _lightdm_can_reload is None:
+        try:
+            result = subprocess.run(["systemctl", "show", "--property=CanReload", "--value", "lightdm"],
+                                    capture_output=True, text=True, timeout=10)
+            _lightdm_can_reload = result.stdout.strip() == "yes"
+        except Exception as e:
+            print(e)
+            _lightdm_can_reload = False
+    return _lightdm_can_reload
+
+def save_lightdm_config(keyfile):
+    keyfile.save_to_file(LIGHTDM_CONF_PATH)
+    if lightdm_can_reload():
+        try:
+            subprocess.run(["systemctl", "reload", "lightdm"], check=False, timeout=10)
+        except Exception as e:
+            print(e)
+
+def lightdm_config_note():
+    """ When LightDM settings take effect """
+    if lightdm_can_reload():
+        return _("These settings take effect the next time the login window shows.")
+    return _("These settings require a computer reboot to take effect.")
 LIGHTDM_GROUP_NAME = "Seat:*"
 
 def list_header_func(row, before, user_data):
@@ -390,7 +421,7 @@ class LightDMSwitch(Gtk.Switch):
 
     def on_toggled(self, widget, data=None):
         self.keyfile.set_boolean(LIGHTDM_GROUP_NAME, self.key, self.get_active())
-        self.keyfile.save_to_file(LIGHTDM_CONF_PATH)
+        save_lightdm_config(self.keyfile)
 
 class LightDMEntry(Gtk.Entry):
     def __init__(self, keyfile, key, value):
@@ -406,4 +437,4 @@ class LightDMEntry(Gtk.Entry):
             self.keyfile.remove_key(LIGHTDM_GROUP_NAME, self.key)
         else:
             self.keyfile.set_string(LIGHTDM_GROUP_NAME, self.key, self.get_text())
-        self.keyfile.save_to_file(LIGHTDM_CONF_PATH)
+        save_lightdm_config(self.keyfile)
