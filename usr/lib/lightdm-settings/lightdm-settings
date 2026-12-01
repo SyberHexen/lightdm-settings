@@ -265,6 +265,7 @@ class Application(Gtk.Application):
         row = SettingsRow(Gtk.Label(label=_("HiDPI support")), SettingsCombo(keyfile, settings, "enable-hidpi", hidpi_options, "string", size_group))
         row.set_tooltip_text(_("Support for high pixel density and Retina displays."))
         section.add_row(row)
+        hidpi_row = row
 
         monitors = [["auto", _("Auto")]] + self.get_monitors()
         row = SettingsRow(Gtk.Label(label=_("Monitor")), SettingsCombo(keyfile, settings, "only-on-monitor", monitors, "string", size_group))
@@ -277,6 +278,15 @@ class Application(Gtk.Application):
             wayland_switch = Gtk.Switch()
             wayland_switch.set_active(self.uses_wayland_greeter())
             wayland_switch.connect("notify::active", self.on_wayland_toggled)
+            # The Wayland login window is scaled by Muffin, with the display
+            # settings (each monitor's own scale): the HiDPI option is the
+            # X11 login window's
+            hidpi_row.set_tooltip_text(_("Support for high pixel density and Retina displays.") + "\n" +
+                                       _("On Wayland, the login window uses the scale of each monitor in the display settings instead."))
+            wayland_switch.bind_property("active", hidpi_row, "sensitive",
+                                         GObject.BindingFlags.SYNC_CREATE |
+                                         GObject.BindingFlags.INVERT_BOOLEAN)
+
             row = SettingsRow(Gtk.Label(label=_("Use Wayland") + " *"), wayland_switch)
             row.set_tooltip_text(_("Show the login window on Wayland, in Muffin, with the display settings (arrangement, resolution, refresh rate, scale and HDR) of the user who logged in last, or else the most recently saved ones for the connected monitors. HDR monitors keep their HDR mode between the login window and an HDR desktop."))
             section.add_row(row)
